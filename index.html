@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INTUITY - C1 Grammar Quiz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .title {
+            font-size: 28px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #C9A961 0%, #D4B76E 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 5px;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: #9ca3af;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .score-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            max-width: 900px;
+            margin: 0 auto 30px;
+            padding: 0 40px;
+        }
+
+        .score {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .score-number {
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .current-player {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .current-player-label {
+            color: #9ca3af;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .current-player-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            background: rgba(30, 41, 59, 0.5);
+            backdrop-filter: blur(24px);
+            border: 1px solid rgba(71, 85, 105, 0.5);
+        }
+
+        .winner-banner {
+            margin-bottom: 20px;
+            padding: 20px;
+            border-radius: 16px;
+            text-align: center;
+            background: rgba(30, 41, 59, 0.5);
+            backdrop-filter: blur(24px);
+            border: 2px solid #C9A961;
+        }
+
+        .winner-text {
+            font-size: 24px;
+            font-weight: bold;
+            color: #C9A961;
+            margin-bottom: 15px;
+        }
+
+        .reset-btn {
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            background: linear-gradient(135deg, #C9A961 0%, #D4B76E 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(201, 169, 97, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .reset-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            min-height: 180px;
+            background: rgba(30, 41, 59, 0.5);
+            backdrop-filter: blur(24px);
+            border: 2px solid rgba(71, 85, 105, 0.5);
+            border-radius: 16px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .cell:not(.disabled):hover {
+            border-color: rgba(201, 169, 97, 0.6);
+            transform: translateY(-4px);
+        }
+
+        .cell.disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .cell-number {
+            font-size: 60px;
+            font-weight: bold;
+            color: rgba(201, 169, 97, 0.4);
+            margin-bottom: 5px;
+        }
+
+        .cell-category {
+            font-size: 11px;
+            color: #64748b;
+            text-align: center;
+            padding: 0 10px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: rgba(30, 41, 59, 0.98);
+            backdrop-filter: blur(60px);
+            border: 2px solid rgba(201, 169, 97, 0.4);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 700px;
+            width: 100%;
+            box-shadow: 0 20px 80px rgba(0, 0, 0, 0.8);
+        }
+
+        .category-badge {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .category-badge span {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background: rgba(201, 169, 97, 0.2);
+            border: 1px solid #C9A961;
+            color: #D4B76E;
+        }
+
+        .question {
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 40px;
+            line-height: 1.5;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .option {
+            padding: 18px;
+            border-radius: 12px;
+            border: 2px solid rgba(71, 85, 105, 0.5);
+            background: rgba(51, 65, 85, 0.5);
+            color: #e2e8f0;
+            font-size: 18px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+        }
+
+        .option:hover:not(.correct):not(.wrong):not(.disabled) {
+            background: rgba(71, 85, 105, 0.7);
+        }
+
+        .option.correct {
+            background: rgba(34, 197, 94, 0.2);
+            border-color: #22c55e;
+            color: #86efac;
+        }
+
+        .option.wrong {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: #ef4444;
+            color: #fca5a5;
+        }
+
+        .option.disabled {
+            cursor: not-allowed;
+        }
+
+        .result {
+            text-align: center;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .result.correct {
+            color: #86efac;
+        }
+
+        .result.wrong {
+            color: #fca5a5;
+        }
+
+        .icon-x {
+            width: 80px;
+            height: 80px;
+            stroke: #60a5fa;
+            stroke-width: 3;
+            fill: none;
+        }
+
+        .icon-o {
+            width: 80px;
+            height: 80px;
+            stroke: #C9A961;
+            stroke-width: 3;
+            fill: none;
+        }
+
+        .icon-x-small {
+            width: 20px;
+            height: 20px;
+            stroke: #60a5fa;
+            stroke-width: 2.5;
+            fill: none;
+        }
+
+        .icon-o-small {
+            width: 20px;
+            height: 20px;
+            stroke: #C9A961;
+            stroke-width: 2.5;
+            fill: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">INTUITY</h1>
+            <p class="subtitle">C1 Grammar Challenge · Naughts & Crosses · by Majid Nashtai</p>
+        </div>
+
+        <div class="score-container">
+            <div class="score">
+                <svg class="icon-o-small" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"></circle>
+                </svg>
+                <span class="score-number" style="color: #C9A961;" id="score-o">0</span>
+            </div>
+
+            <div class="current-player">
+                <span class="current-player-label">Current Player</span>
+                <div class="current-player-badge">
+                    <span id="current-player-icon"></span>
+                    <span id="current-player-text" style="font-weight: bold; font-size: 16px;">X</span>
+                </div>
+            </div>
+
+            <div class="score">
+                <span class="score-number" style="color: #60a5fa;" id="score-x">0</span>
+                <svg class="icon-x-small" viewBox="0 0 24 24">
+                    <path d="M18 6L6 18M6 6l12 12"></path>
+                </svg>
+            </div>
+        </div>
+
+        <div id="winner-banner" class="winner-banner" style="display: none;">
+            <p class="winner-text" id="winner-text"></p>
+            <button class="reset-btn" onclick="resetGame()">↻ Play Again</button>
+        </div>
+
+        <div class="board" id="board"></div>
+    </div>
+
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div class="category-badge">
+                <span id="modal-category"></span>
+            </div>
+            <h2 class="question" id="modal-question"></h2>
+            <div class="options" id="modal-options"></div>
+            <div id="modal-result" class="result" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        const categories = [
+            'Advanced Tenses', 'Conditionals', 'Inversion', 'Subjunctive', 
+            'Modal Verbs', 'Relative Clauses', 'Gerunds & Infinitives', 'Collocations', 'Phrasal Verbs'
+        ];
+
+        const questions = {
+            'Advanced Tenses': [
+                { q: "By the time the ambulance arrived, the patient ____ for over twenty minutes.", options: ["had been waiting", "has been waiting", "will have been waiting", "was waiting"], correct: 0 },
+                { q: "No sooner ____ the announcement than the crowd erupted in applause.", options: ["the CEO made", "had the CEO made", "the CEO had made", "did the CEO make"], correct: 1 },
+                { q: "This time tomorrow, I ____ over the Pacific Ocean on my way to Tokyo.", options: ["will fly", "will be flying", "will have flown", "am flying"], correct: 1 },
+                { q: "The committee ____ the proposal for three weeks before reaching a consensus.", options: ["has debated", "had been debating", "was debating", "debates"], correct: 1 },
+                { q: "By 2030, renewable energy ____ fossil fuels as the primary energy source.", options: ["will replace", "will be replacing", "will have replaced", "replaces"], correct: 2 },
+                { q: "Scarcely ____ when the fire alarm went off.", options: ["had the meeting begun", "the meeting had begun", "did the meeting begin", "the meeting began"], correct: 0 },
+                { q: "I ____ for the company for fifteen years before I was offered a partnership.", options: ["worked", "have worked", "had been working", "was working"], correct: 2 },
+                { q: "The scientist ____ the same hypothesis for decades, yet breakthrough eluded him.", options: ["pursued", "has pursued", "had been pursuing", "was pursuing"], correct: 2 }
+            ],
+            'Conditionals': [
+                { q: "Had it not been for your intervention, the negotiations ____ irreparably.", options: ["would break down", "will break down", "would have broken down", "break down"], correct: 2 },
+                { q: "____ I known about the redundancies, I would never have accepted the position.", options: ["If", "Had", "Should", "Were"], correct: 1 },
+                { q: "I wish the board ____ more transparent about the company's financial situation last year.", options: ["were", "had been", "would be", "was"], correct: 1 },
+                { q: "____ the regulations to change, we would need to restructure the entire department.", options: ["Should", "Would", "Had", "Were"], correct: 0 },
+                { q: "If only the manuscript ____ discovered earlier, literary history would be rewritten.", options: ["was", "were", "has been", "had been"], correct: 3 },
+                { q: "____ I in a position of authority, I would implement radical reforms immediately.", options: ["If", "Should", "Were", "Had"], correct: 2 },
+                { q: "But for the lawyer's incompetence, we ____ the case decisively.", options: ["would win", "will win", "would have won", "had won"], correct: 2 },
+                { q: "Suppose the experiment ____ unexpectedly, what contingency measures do we have?", options: ["fails", "failed", "had failed", "would fail"], correct: 1 }
+            ],
+            'Inversion': [
+                { q: "Little ____ that her casual remark would spark such controversy.", options: ["she realized", "did she realize", "she did realize", "realized she"], correct: 1 },
+                { q: "Under no circumstances ____ to compromise on matters of principle.", options: ["we are prepared", "are we prepared", "we prepared", "prepared we are"], correct: 1 },
+                { q: "Rarely ____ such a compelling argument presented with such eloquence.", options: ["have I heard", "I have heard", "I heard", "heard I"], correct: 0 },
+                { q: "Not only ____ the research flawed, but the conclusions were demonstrably false.", options: ["was", "were", "is", "has been"], correct: 0 },
+                { q: "Nowhere ____ the impact of climate change more evident than in the Arctic.", options: ["is", "it is", "has", "does"], correct: 0 },
+                { q: "Only when the auditors examined the accounts ____ the extent of the embezzlement.", options: ["they discovered", "discovered they", "did they discover", "they did discover"], correct: 2 },
+                { q: "Seldom ____ a politician admit culpability so candidly.", options: ["does one see", "one sees", "sees one", "one does see"], correct: 0 },
+                { q: "So convoluted was the explanation that ____ could comprehend its meaning.", options: ["scarcely anyone", "anyone scarcely", "scarcely did anyone", "anyone did scarcely"], correct: 0 }
+            ],
+            'Subjunctive': [
+                { q: "The committee demanded that the CEO ____ before the shareholders immediately.", options: ["appears", "appear", "appeared", "would appear"], correct: 1 },
+                { q: "It is imperative that every participant ____ the confidentiality agreement.", options: ["signs", "sign", "signed", "will sign"], correct: 1 },
+                { q: "The judge ordered that the defendant ____ in custody pending trial.", options: ["remains", "remain", "remained", "would remain"], correct: 1 },
+                { q: "I propose that the matter ____ until further evidence emerges.", options: ["is deferred", "be deferred", "defers", "defer"], correct: 1 },
+                { q: "It is essential that the research ____ with the utmost rigour.", options: ["is conducted", "be conducted", "conducts", "will be conducted"], correct: 1 },
+                { q: "The treaty stipulates that neither party ____ unilateral action.", options: ["takes", "take", "took", "will take"], correct: 1 },
+                { q: "Heaven ____ that such a catastrophe should befall us again.", options: ["forbids", "forbid", "forbidden", "will forbid"], correct: 1 },
+                { q: "The policy requires that all applicants ____ fluent in at least two languages.", options: ["are", "be", "were", "will be"], correct: 1 }
+            ],
+            'Modal Verbs': [
+                { q: "The minister ____ have resigned rather than implement such draconian measures.", options: ["should", "must", "ought to", "might"], correct: 2 },
+                { q: "You ____ have informed the authorities; now we face prosecution.", options: ["should", "must", "ought to", "would"], correct: 0 },
+                { q: "He ____ be at the conference; I saw him board the flight myself.", options: ["must", "should", "ought to", "might"], correct: 0 },
+                { q: "They ____ have invested more wisely, but hindsight is always perfect.", options: ["should", "must", "can", "might"], correct: 3 },
+                { q: "The manuscript ____ be authentic; all the evidence points to forgery.", options: ["mustn't", "can't", "shouldn't", "mightn't"], correct: 1 },
+                { q: "You ____ have consulted me before making such a momentous decision.", options: ["should", "ought to", "might", "would"], correct: 1 },
+                { q: "The defendant ____ be lying, though the evidence appears compelling.", options: ["can", "may", "must", "should"], correct: 1 },
+                { q: "I ____ sooner resign than compromise my principles in this manner.", options: ["should", "would", "could", "might"], correct: 1 }
+            ],
+            'Relative Clauses': [
+                { q: "The attorney, ____ expertise was unquestioned, nevertheless lost the case.", options: ["who", "whose", "whom", "of whom"], correct: 1 },
+                { q: "The year ____ the stock market crashed marked the beginning of the recession.", options: ["which", "when", "that", "where"], correct: 1 },
+                { q: "Those ____ qualifications meet the criteria will be invited for interview.", options: ["who", "whose", "whom", "which"], correct: 1 },
+                { q: "The laboratory ____ the breakthrough occurred has since been demolished.", options: ["which", "where", "that", "when"], correct: 1 },
+                { q: "The author, ____ novels have won numerous awards, rarely gives interviews.", options: ["who", "whose", "whom", "which"], correct: 1 },
+                { q: "The reason ____ he tendered his resignation remains a matter of speculation.", options: ["which", "why", "that", "what"], correct: 1 },
+                { q: "This is the archaeologist ____ the excavation team holds in highest regard.", options: ["who", "whom", "which", "whose"], correct: 1 },
+                { q: "The decision, ____ ramifications were far-reaching, was taken unilaterally.", options: ["which", "whose", "that", "of which"], correct: 1 }
+            ],
+            'Gerunds & Infinitives': [
+                { q: "The accused denied ____ anywhere near the scene of the crime.", options: ["being", "to be", "having been", "to have been"], correct: 2 },
+                { q: "The legislation seeks ____ exploitation of vulnerable workers.", options: ["preventing", "to prevent", "having prevented", "prevent"], correct: 1 },
+                { q: "I distinctly remember ____ the document before the meeting commenced.", options: ["signing", "to sign", "having signed", "to have signed"], correct: 2 },
+                { q: "The company acknowledged ____ in misleading the investors.", options: ["engaging", "to engage", "having engaged", "to have engaged"], correct: 2 },
+                { q: "They went on ____ for hours despite our repeated objections.", options: ["arguing", "to argue", "having argued", "argue"], correct: 0 },
+                { q: "I meant ____ earlier, but circumstances prevented me from doing so.", options: ["arriving", "to arrive", "having arrived", "to have arrived"], correct: 3 },
+                { q: "The witness claimed ____ the defendant at the location on the date in question.", options: ["seeing", "to see", "having seen", "to have seen"], correct: 3 },
+                { q: "The board regrets ____ you that your application was unsuccessful.", options: ["informing", "to inform", "having informed", "inform"], correct: 1 }
+            ],
+            'Collocations': [
+                { q: "The revelations ____ serious doubt on the integrity of the entire investigation.", options: ["cast", "throw", "make", "put"], correct: 0 },
+                { q: "The reforms were designed to ____ corruption at its very roots.", options: ["strike", "tackle", "hit", "remove"], correct: 1 },
+                { q: "The announcement ____ widespread panic among investors.", options: ["sparked", "lit", "started", "began"], correct: 0 },
+                { q: "The treaty aims to ____ an end to decades of conflict.", options: ["make", "put", "bring", "take"], correct: 2 },
+                { q: "The scandal has ____ irreparable damage to the institution's reputation.", options: ["made", "done", "caused", "inflicted"], correct: 3 },
+                { q: "The government must ____ urgent action to address the crisis.", options: ["make", "do", "take", "have"], correct: 2 },
+                { q: "His testimony ____ serious questions about the official account.", options: ["rises", "raises", "arises", "arouses"], correct: 1 },
+                { q: "The evidence ____ heavily against the defendant's version of events.", options: ["weighs", "lies", "bears", "counts"], correct: 0 }
+            ],
+            'Phrasal Verbs': [
+                { q: "The committee decided to ____ the proposals until the next meeting.", options: ["put off", "put away", "put down", "put through"], correct: 0 },
+                { q: "The merger fell ____ due to irreconcilable differences between the parties.", options: ["out", "through", "down", "off"], correct: 1 },
+                { q: "The scandal has done nothing to ____ rumours of corruption.", options: ["lay down", "lay off", "lay out", "lay to rest"], correct: 3 },
+                { q: "The prosecution attempted to ____ the witness's credibility.", options: ["run down", "run over", "run through", "run up"], correct: 0 },
+                { q: "We need to ____ a comprehensive strategy before proceeding.", options: ["draw up", "draw on", "draw out", "draw in"], correct: 0 },
+                { q: "The CEO refused to ____ pressure from activist shareholders.", options: ["give up", "give in to", "give out", "give away"], correct: 1 },
+                { q: "The inquiry was set up to ____ allegations of malpractice.", options: ["look into", "look after", "look down", "look up"], correct: 0 },
+                { q: "The defendant's alibi simply doesn't ____ under scrutiny.", options: ["hold up", "hold on", "hold out", "hold back"], correct: 0 }
+            ]
+        };
+
+        let board = Array(9).fill(null);
+        let currentPlayer = 'X';
+        let winner = null;
+        let scores = { O: 0, X: 0 };
+        let currentQuestion = null;
+        let selectedSquare = null;
+
+        function initBoard() {
+            const boardElement = document.getElementById('board');
+            boardElement.innerHTML = '';
+            
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.onclick = () => openModal(i);
+                cell.id = `cell-${i}`;
+                
+                const number = document.createElement('div');
+                number.className = 'cell-number';
+                number.textContent = i + 1;
+                
+                const category = document.createElement('div');
+                category.className = 'cell-category';
+                category.textContent = categories[i];
+                
+                cell.appendChild(number);
+                cell.appendChild(category);
+                boardElement.appendChild(cell);
+            }
+            
+            updateCurrentPlayer();
+        }
+
+        function updateCurrentPlayer() {
+            const iconElement = document.getElementById('current-player-icon');
+            const textElement = document.getElementById('current-player-text');
+            
+            if (currentPlayer === 'X') {
+                iconElement.innerHTML = '<svg class="icon-x-small" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"></path></svg>';
+            } else {
+                iconElement.innerHTML = '<svg class="icon-o-small" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle></svg>';
+            }
+            textElement.textContent = currentPlayer;
+        }
+
+        function openModal(index) {
+            if (board[index] || winner) return;
+            
+            selectedSquare = index;
+            const category = categories[index];
+            const categoryQuestions = questions[category];
+            const randomQuestion = categoryQuestions[Math.floor(Math.random() * categoryQuestions.length)];
+            
+            currentQuestion = randomQuestion;
+            
+            document.getElementById('modal-category').textContent = category;
+            document.getElementById('modal-question').textContent = randomQuestion.q;
+            
+            const optionsContainer = document.getElementById('modal-options');
+            optionsContainer.innerHTML = '';
+            
+            randomQuestion.options.forEach((option, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'option';
+                btn.textContent = `${String.fromCharCode(65 + i)}. ${option}`;
+                btn.onclick = () => handleAnswer(i);
+                optionsContainer.appendChild(btn);
+            });
+            
+            document.getElementById('modal-result').style.display = 'none';
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function handleAnswer(answerIndex) {
+            const options = document.querySelectorAll('.option');
+            options.forEach(opt => opt.classList.add('disabled'));
+            
+            const isCorrect = answerIndex === currentQuestion.correct;
+            
+            options[currentQuestion.correct].classList.add('correct');
+            if (!isCorrect) {
+                options[answerIndex].classList.add('wrong');
+            }
+            
+            const resultElement = document.getElementById('modal-result');
+            resultElement.style.display = 'block';
+            
+            if (isCorrect) {
+                resultElement.textContent = '✓ Correct! Your mark is placed.';
+                resultElement.className = 'result correct';
+                
+                setTimeout(() => {
+                    board[selectedSquare] = currentPlayer;
+                    updateCell(selectedSquare);
+                    
+                    const gameWinner = checkWinner();
+                    if (gameWinner) {
+                        winner = gameWinner;
+                        scores[gameWinner]++;
+                        document.getElementById(`score-${gameWinner.toLowerCase()}`).textContent = scores[gameWinner];
+                        showWinner(gameWinner);
+                    }
+                    
+                    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                    updateCurrentPlayer();
+                    document.getElementById('modal').classList.remove('active');
+                }, 1500);
+            } else {
+                resultElement.textContent = '✗ Wrong answer. Next player\'s turn.';
+                resultElement.className = 'result wrong';
+                
+                setTimeout(() => {
+                    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                    updateCurrentPlayer();
+                    document.getElementById('modal').classList.remove('active');
+                }, 1500);
+            }
+        }
+
+        function updateCell(index) {
+            const cell = document.getElementById(`cell-${index}`);
+            cell.innerHTML = '';
+            cell.classList.add('disabled');
+            
+            if (board[index] === 'X') {
+                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                svg.setAttribute('class', 'icon-x');
+                svg.setAttribute('viewBox', '0 0 24 24');
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', 'M18 6L6 18M6 6l12 12');
+                svg.appendChild(path);
+                cell.appendChild(svg);
+            } else if (board[index] === 'O') {
+                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                svg.setAttribute('class', 'icon-o');
+                svg.setAttribute('viewBox', '0 0 24 24');
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', '12');
+                circle.setAttribute('cy', '12');
+                circle.setAttribute('r', '10');
+                svg.appendChild(circle);
+                cell.appendChild(svg);
+            }
+        }
+
+        function checkWinner() {
+            const lines = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8],
+                [0, 3, 6], [1, 4, 7], [2, 5, 8],
+                [0, 4, 8], [2, 4, 6]
+            ];
+
+            for (let line of lines) {
+                const [a, b, c] = line;
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    return board[a];
+                }
+            }
+            return null;
+        }
+
+        function showWinner(player) {
+            document.getElementById('winner-text').textContent = `🎉 Player ${player} Wins! 🎉`;
+            document.getElementById('winner-banner').style.display = 'block';
+            
+            const cells = document.querySelectorAll('.cell');
+            cells.forEach(cell => cell.classList.add('disabled'));
+        }
+
+        function resetGame() {
+            board = Array(9).fill(null);
+            currentPlayer = 'X';
+            winner = null;
+            document.getElementById('winner-banner').style.display = 'none';
+            initBoard();
+        }
+
+        initBoard();
+    </script>
+</body>
+</html>
